@@ -287,6 +287,8 @@ function Service.Pump(at, budget)
     local processed = 0
     local current = worldHours(at)
     budget = math.max(1, math.floor(number(budget, Service.PUMP_BUDGET)))
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    local bridge = PNC and PNC.ActorDepartureBridge or nil
     for leaseID, lease in pairs(Service.Runtime.leases) do
         if processed >= budget then break end
         if lease and lease.status == "active" then
@@ -297,15 +299,23 @@ function Service.Pump(at, budget)
                     or record.hostility.attackNPCs == true)
             local invalid = not record or record.alive == false
                 or hostile or not orderIsLease(record, lease)
-            if current >= number(lease.expiresAt, math.huge)
-                or invalid
+            if not invalid and dep and type(dep.TickActor) == "function" then
+                dep.TickActor(lease.npcID, { baseID = lease.baseID }, current)
+            end
+            local convoHeld = (not invalid) and bridge
+                and type(bridge.IsConversationHeld) == "function"
+                and bridge.IsConversationHeld(lease.npcID) == true
+            if invalid
+                or (not convoHeld and current >= number(lease.expiresAt, math.huge))
             then
-                expired[#expired + 1] = {
-                    id = leaseID,
-                    reason = current >= number(lease.expiresAt, math.huge)
-                        and "ambient_visit_expired"
-                        or "ambient_visit_invalidated",
-                }
+                if lease.status == "active" then
+                    expired[#expired + 1] = {
+                        id = leaseID,
+                        reason = current >= number(lease.expiresAt, math.huge)
+                            and "ambient_visit_expired"
+                            or "ambient_visit_invalidated",
+                    }
+                end
             end
             processed = processed + 1
         end

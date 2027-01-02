@@ -17,13 +17,21 @@ local GridRegion = require "PsychopatzCore/World/PC_GridRegion"
 
 Service.VERSION = 1
 Service.DEFAULT_DURATION_HOURS = 4
-Service.MAX_DURATION_HOURS = 12
+Service.MAX_DURATION_HOURS = 48
 Service.MAX_ACTIVE_LEASES = 16
 Service.PUMP_INTERVAL_HOURS = 2 / 60
 Service.PUMP_BUDGET = 4
 Service.MOBILE_SHELTER_RETRY_HOURS = 0.25
 Service.MOBILE_SHELTER_DURATION_HOURS = 12
 Service.MAX_MOBILE_SITE_CACHE = 8
+
+function Service.GetDefaultDurationHours()
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    if dep and type(dep.GetActorStopDurationHours) == "function" then
+        return dep.GetActorStopDurationHours()
+    end
+    return Service.DEFAULT_DURATION_HOURS
+end
 
 Service.Runtime = Service.Runtime or {}
 Service.Runtime.leases = Service.Runtime.leases or {}

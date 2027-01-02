@@ -362,6 +362,23 @@ function Bridge.OnCoreSocialActApplied(event)
             escalationAction = "aggro",
         }
     end
+    local depBridge = PNC and PNC.ActorDepartureBridge or nil
+    if depBridge and type(depBridge.TryStormOutVisitor) == "function" then
+        local stormed = depBridge.TryStormOutVisitor(record, event.player, {
+            approval = relAfter and relAfter.approval or 0,
+            fedUp = event.fedUp == true,
+            hostilityCount = event.hostilityCount,
+            actID = event.actID,
+            occurredAt = nowHours,
+            targetKey = targetKey,
+        })
+        if stormed == true then
+            return {
+                fedUp = true,
+                escalationAction = "walk_away",
+            }
+        end
+    end
     return nil
 end
 

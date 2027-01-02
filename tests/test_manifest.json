@@ -173,6 +173,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua"
     ],
     "social_relationships": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
@@ -436,6 +437,9 @@
     ],
     "ConvoSessionNLP": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
+    ],
+    "CoreDepartureTopics": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "CoreEmotions": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -738,6 +742,7 @@
       "tests/domains/factions_communities/factions_communities_alpha_test.lua",
       "tests/domains/inventory_equipment/inventory_equipment_bravo_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_alpha_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/tasking_work/tasking_work_alpha_test.lua",
       "tests/domains/tasking_work/tasking_work_delta_test.lua"
     ],
@@ -747,7 +752,11 @@
     "PHFactProviders": [
       "tests/domains/semantics_convo_engine/about_you_disclosure_and_utility_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
-      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
+    "PNC_AbstractAftermathMaterializer": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
     ],
     "PNC_AbstractGroupManager_State": [
       "tests/domains/factions/rendezvous_regroup_and_abstract_recovery_test.lua"
@@ -768,6 +777,9 @@
     "PNC_ActivityStatus": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
     ],
+    "PNC_ActorDepartureBridge": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
     "PNC_ActorFacing": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua",
       "tests/domains/presence_body/presence_body_juliet_test.lua",
@@ -775,6 +787,9 @@
     ],
     "PNC_AgitationService": [
       "tests/domains/conversation_director/conversation_director_charlie_test.lua"
+    ],
+    "PNC_AmbientVisitService": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_AnimationSceneDefinitions_Base": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua"
@@ -789,7 +804,8 @@
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua"
     ],
     "PNC_BaseService": [
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_BaseValidationService": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
@@ -986,6 +1002,9 @@
     "PNC_Combat_Stance": [
       "tests/domains/combat_zombies/combat_zombies_bravo_test.lua"
     ],
+    "PNC_Communities": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
     "PNC_CommunityConstants": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
@@ -1012,6 +1031,9 @@
     ],
     "PNC_ConflictPolicy": [
       "tests/domains/factions/looter_toll_mobile_and_ai_test.lua"
+    ],
+    "PNC_Const": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_Constants": [
       "tests/domains/animation_choreography/choreo_arrival_nlu_and_follow_seat_test.lua",
@@ -1066,6 +1088,9 @@
     "PNC_ConversationSharedComposition": [
       "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua"
     ],
+    "PNC_ConvoDepartureShortcuts": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
+    ],
     "PNC_ConvoSessionService": [
       "tests/domains/conversation_director/convo_session_contract_guard_test.lua",
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua"
@@ -1089,7 +1114,8 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua",
       "tests/domains/semantics_convo_engine/single_device_text_and_core_gossip_test.lua",
       "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_CoreActorUIBridge": [
       "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
@@ -1124,7 +1150,8 @@
     ],
     "PNC_DirectorConfig": [
       "tests/domains/persistence_storage/persistence_storage_alpha_test.lua",
-      "tests/domains/presence_body/presence_body_juliet_test.lua"
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_DirectorConfig_Population": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua"
@@ -1184,7 +1211,8 @@
       "tests/domains/presence_body/presence_body_juliet_test.lua"
     ],
     "PNC_FactionConstants": [
-      "tests/domains/presence_body/presence_body_juliet_test.lua"
+      "tests/domains/presence_body/presence_body_juliet_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_FactionDiplomacyMath": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
@@ -1204,6 +1232,9 @@
     ],
     "PNC_FactionTypes": [
       "tests/domains/presence_body/presence_body_juliet_test.lua"
+    ],
+    "PNC_Factions": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_Farming": [
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
@@ -1321,6 +1352,9 @@
     ],
     "PNC_MedicalCareService": [
       "tests/domains/presence_body/presence_body_bravo_test.lua"
+    ],
+    "PNC_MobileSettlementVisitService": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_MultiplayerBodyBinding": [
       "tests/domains/networking_sp_mp/networking_sp_mp_bravo_test.lua"
@@ -1568,7 +1602,8 @@
       "tests/domains/conversation_director/multi_actor_mirroring_alarm_and_companion_reactivity_test.lua",
       "tests/domains/conversation_director/paced_runner_bubble_floor_and_street_convo_test.lua",
       "tests/domains/semantics_convo_engine/convo_branches_and_social_inquiry_test.lua",
-      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua"
+      "tests/domains/semantics_convo_engine/spatial_threat_and_breach_callouts_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_RelationshipConstants": [
       "tests/domains/animation_choreography/conversation_performance_bridge_test.lua",
@@ -1955,7 +1990,8 @@
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
     ],
     "PNC_SettlementRepository": [
-      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua"
+      "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PNC_SharedComposition": [
       "tests/domains/conversation_director/conversation_director_bravo_test.lua"
@@ -2275,6 +2311,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
@@ -2296,6 +2333,9 @@
     ],
     "PsychopatzActorDebugClient": [
       "tests/domains/map_ui_debug/core_actor_ui_bridge_test.lua"
+    ],
+    "PsychopatzActorDeparture": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "PsychopatzActorJourney": [
       "tests/domains/factions_communities/factions_communities_alpha_test.lua"
@@ -2330,6 +2370,7 @@
       "tests/domains/presence_body/presence_body_foxtrot_test.lua",
       "tests/domains/presence_body/presence_body_runtime_scale_a_test.lua",
       "tests/domains/semantics_convo_engine/semantics_convo_engine_alpha_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
@@ -2686,6 +2727,7 @@
     ],
     "PsychopatzSurvivorWorld": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
       "tests/domains/abstract_world_travel/world_economy_integration_test.lua",
       "tests/domains/factions_communities/factions_communities_charlie_test.lua",
       "tests/domains/networking_sp_mp/networking_sp_mp_charlie_test.lua",
@@ -2706,6 +2748,9 @@
     "PsychopatzSurvivorWorldCorridorGraph": [
       "tests/domains/abstract_world_travel/abstract_world_travel_alpha_test.lua",
       "tests/domains/presence_body/presence_body_alpha_test.lua"
+    ],
+    "PsychopatzSurvivorWorldEventMaterializer": [
+      "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua"
     ],
     "PsychopatzSurvivorWorldEvents": [
       "tests/domains/abstract_world_travel/abstract_world_travel_bravo_test.lua",
@@ -3004,7 +3049,8 @@
       "tests/domains/semantics_convo_engine/e3_grievance_gate_and_repair_chips_test.lua",
       "tests/domains/semantics_convo_engine/k3_ph_actions_test.lua",
       "tests/domains/semantics_convo_engine/social_turn_affect_and_mood_test.lua",
-      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua"
+      "tests/domains/semantics_convo_engine/unified_action_plan_primitives_and_cleanup_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "UtterancePlan": [
       "tests/domains/conversation_director/conversation_director_delta_test.lua",
@@ -3027,6 +3073,9 @@
     ],
     "actorId, nil,\n            ": [
       "tests/domains/health_medical/health_medical_bravo_test.lua"
+    ],
+    "actor_departure": [
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua"
     ],
     "appearance, ": [
       "tests/domains/persistence_storage/persistence_storage_bravo_test.lua"
@@ -3388,6 +3437,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/core_social_bridge_and_gift_matcher_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
@@ -3505,6 +3555,7 @@
       "tests/domains/settlement_facilities/settlement_facilities_charlie_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
       "tests/domains/settlement_facilities/settlement_facilities_echo_test.lua",
+      "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
       "tests/domains/social_relationships/social_relationships_alpha_test.lua",
       "tests/domains/social_relationships/social_relationships_bravo_test.lua",
       "tests/domains/social_relationships/social_relationships_charlie_test.lua",
@@ -3795,13 +3846,6 @@
         "end": 198
       }
     ],
-    "NotifySceneCleared resolves spatial bandit_targeting and cancels SurvivorWorld spatial mirror": [
-      {
-        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
-        "start": 99,
-        "end": 119
-      }
-    ],
     "P1 pathing hardening: separate intent/native frame stamps, WalkTowardState owner clear, stable MoveIntent revision, detour grace": [
       {
         "file": "tests/domains/combat/combat_herd_thinning_and_pathing_test.lua",
@@ -3826,8 +3870,8 @@
     "PH extends Core archetypes into single registry and modulates actor demeanor via ph.director": [
       {
         "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
-        "start": 28,
-        "end": 64
+        "start": 33,
+        "end": 69
       }
     ],
     "PNC_Inventory_Templates forwards live community EntityWealth prosperity to ResolvePlan": [
@@ -4094,6 +4138,13 @@
         "file": "tests/domains/tasking_work/tasking_work_alpha_test.lua",
         "start": 282,
         "end": 690
+      }
+    ],
+    "ambient_visit_sandbox_duration_extend_hold_and_force_eject": [
+      {
+        "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
+        "start": 95,
+        "end": 172
       }
     ],
     "anchor_only_facility_build_selector": [
@@ -5755,6 +5806,13 @@
         "end": 141
       }
     ],
+    "conversation_shortcuts_hub_routing_packing_promotion_and_turnpipeline": [
+      {
+        "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
+        "start": 251,
+        "end": 300
+      }
+    ],
     "conversation_talk_start_projection": [
       {
         "file": "tests/domains/conversation_director/conversation_director_bravo_test.lua",
@@ -6915,6 +6973,13 @@
         "file": "tests/domains/presence_body/presence_body_charlie_test.lua",
         "start": 1577,
         "end": 1674
+      }
+    ],
+    "grounded bandit_targeting binds real LOOTER group, stages roadblock, clears on NotifySceneCleared, and launches real raid on expiry": [
+      {
+        "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
+        "start": 104,
+        "end": 166
       }
     ],
     "grounded_personal_dialogue_b6": [
@@ -10028,8 +10093,8 @@
     "scavenger deposit progresses and resolves active food_crisis into relief_recovery": [
       {
         "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
-        "start": 66,
-        "end": 97
+        "start": 71,
+        "end": 102
       }
     ],
     "scene_speech_lock_blocks_unrelated_beats_and_releases_cleanly": [
@@ -11190,8 +11255,8 @@
     "settlement raid outcome organically triggers post_raid_strain on NPC settlements while exempting player bases": [
       {
         "file": "tests/domains/abstract_world_travel/unified_world_events_ph_test.lua",
-        "start": 121,
-        "end": 171
+        "start": 168,
+        "end": 218
       }
     ],
     "settlement_foundation": [
@@ -11213,6 +11278,13 @@
         "file": "tests/domains/settlement_facilities/settlement_facilities_delta_test.lua",
         "start": 3649,
         "end": 3725
+      }
+    ],
+    "settlement_visit_dt_alignment_reentry_block_and_colonist_guard": [
+      {
+        "file": "tests/domains/social_relationships/actor_departure_and_stormout_test.lua",
+        "start": 174,
+        "end": 249
       }
     ],
     "shared_npc_authoring_editor": [

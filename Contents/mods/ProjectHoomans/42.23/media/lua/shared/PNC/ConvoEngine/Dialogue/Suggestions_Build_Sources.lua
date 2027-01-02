@@ -119,6 +119,15 @@ function Internal.CollectSuggestionBuildSources(state)
         end
     end
 
+    local depShortcuts = PNC.ConvoEngine and PNC.ConvoEngine.DepartureShortcuts or nil
+    if not depShortcuts then
+        local okDS, modDS = pcall(require, "PNC/ConvoEngine/Topics/PNC_ConvoDepartureShortcuts")
+        if okDS and type(modDS) == "table" then depShortcuts = modDS end
+    end
+    if depShortcuts and type(depShortcuts.AppendCandidates) == "function" then
+        depShortcuts.AppendCandidates(candidates, seen, context, activeHubID, revision, Suggestions)
+    end
+
     local beats = PNC.ConvoEngine and PNC.ConvoEngine.DialogueBeats or nil
     if beats and type(beats.BuildPlayerNeedRequestChoices) == "function" and context then
         local pKey = context.playerKey or context.speakerKey or context.player

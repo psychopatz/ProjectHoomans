@@ -19,6 +19,21 @@ local Config = Internal.Config
 local Factions = Internal.Factions
 local Communities = Internal.Communities
 
+local function resolveVisitDurationHours(faction, visitIntent)
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    local isDT = type(faction) == "table" and type(faction.tags) == "table"
+        and faction.tags.dynamicTrading == true
+    local isCommercial = isDT
+        or tostring(visitIntent or "") == tostring(Constants and Constants.MOBILE_SETTLEMENT_VISIT_INTENT_COMMERCIAL or "commercial")
+    if isCommercial and dep and type(dep.GetActorStopDurationHours) == "function" then
+        return dep.GetActorStopDurationHours()
+    end
+    if dep and type(dep.GetScaledSettlementVisitHours) == "function" then
+        return dep.GetScaledSettlementVisitHours()
+    end
+    return tonumber(Config.MOBILE_SETTLEMENT_VISIT_HOURS) or 12
+end
+
 function Service.OnSettlementArrival(factionOrID, target, travel, at, group, reports)
     local faction = type(factionOrID) == "table" and factionOrID
         or Factions.Get(factionOrID)
@@ -118,7 +133,7 @@ function Service.OnSettlementArrival(factionOrID, target, travel, at, group, rep
             locationID = target.locationID,
             startedAt = worldAge(at),
             expiresAt = worldAge(at)
-                + (tonumber(Config.MOBILE_SETTLEMENT_VISIT_HOURS) or 12),
+                + resolveVisitDurationHours(faction, visitIntent),
             pendingMemberIDs = {},
             completedMemberIDs = {},
             revision = 1,
@@ -194,7 +209,7 @@ function Service.OnSettlementArrival(factionOrID, target, travel, at, group, rep
         locationID = target.locationID,
         startedAt = worldAge(at),
         expiresAt = worldAge(at)
-            + (tonumber(Config.MOBILE_SETTLEMENT_VISIT_HOURS) or 12),
+            + resolveVisitDurationHours(faction, nil),
         pendingMemberIDs = {},
         completedMemberIDs = {},
         revision = 1,

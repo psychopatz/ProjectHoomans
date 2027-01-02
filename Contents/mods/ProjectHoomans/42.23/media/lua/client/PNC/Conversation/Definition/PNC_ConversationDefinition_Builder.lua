@@ -373,6 +373,17 @@ function Conversation.BuildDefinition(
         presCtx.isRadio = (mode == "radio" or channel == "radio")
     end
     local root = buildConversationMenu(contextData, npcID)
+    local depShortcuts = PNC.ConvoEngine and PNC.ConvoEngine.DepartureShortcuts or nil
+    if not depShortcuts then
+        local okDS, modDS = pcall(require, "PNC/ConvoEngine/Topics/PNC_ConvoDepartureShortcuts")
+        if okDS and type(modDS) == "table" then depShortcuts = modDS end
+    end
+    if type(root) == "table" and depShortcuts and type(depShortcuts.ResolvePackingOpening) == "function" then
+        local urgentOpen = depShortcuts.ResolvePackingOpening(npcID, blockCtx)
+        if type(urgentOpen) == "string" and urgentOpen ~= "" then
+            root.npc = urgentOpen
+        end
+    end
     return {
         namespace = "ProjectHoomans",
         npcID = npcID,

@@ -115,6 +115,12 @@ function Service.Invite(recordOrID, player, relationship, options)
     if not preview.eligible then return false, preview.reason end
     base, reason = activePlayerBase(player)
     if not base then return false, reason end
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    if dep and type(dep.IsReentryBlocked) == "function"
+        and dep.IsReentryBlocked(recordID(record), tostring(base.id or ""), options.at) == true
+    then
+        return false, "visitor_reentry_blocked"
+    end
     baseContext, reason = baseZone(base)
     if not baseContext then return false, reason end
     site, reason = resolveInvitationSite(
@@ -124,6 +130,8 @@ function Service.Invite(recordOrID, player, relationship, options)
         options
     )
     if not site then return false, reason end
+    local defaultDur = type(Service.GetDefaultDurationHours) == "function"
+        and Service.GetDefaultDurationHours() or Service.DEFAULT_DURATION_HOURS
     started, reason, result = Service.Begin(record, site, {
         authorized = true,
         allowGuard = true,
@@ -131,8 +139,7 @@ function Service.Invite(recordOrID, player, relationship, options)
         purpose = "invited_visit",
         baseID = tostring(base.id or ""),
         sourceID = "conversation_invite:" .. tostring(base.id or ""),
-        durationHours = options.durationHours
-            or Service.DEFAULT_DURATION_HOURS,
+        durationHours = options.durationHours or defaultDur,
         at = options.at,
     })
     if not started then return false, reason end

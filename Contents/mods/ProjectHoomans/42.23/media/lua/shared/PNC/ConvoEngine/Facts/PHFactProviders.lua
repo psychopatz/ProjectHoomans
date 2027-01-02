@@ -5,6 +5,7 @@
 
 local Facts = require "PsychopatzCore/ConvoEngine/Facts/ConvoFactsRegistry"
 local TurnPipeline = require "PsychopatzCore/ConvoEngine/TurnPipeline"
+pcall(require, "PsychopatzCore/ConvoEngine/Topics/CoreDepartureTopics")
 
 PNC = PNC or {}
 PNC.ConvoEngine = PNC.ConvoEngine or {}

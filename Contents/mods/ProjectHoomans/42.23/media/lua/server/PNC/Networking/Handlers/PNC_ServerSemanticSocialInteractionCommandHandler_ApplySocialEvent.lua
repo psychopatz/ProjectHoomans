@@ -82,6 +82,18 @@ local function applyDirectSocialMutation(player, npcID, actorKey, requestID, spe
     local delta = relationshipDelta(beforeSummary, afterSummary)
     if okMut == true then
         syncCoreSocialTurn(npcID, actorKey, speechAct, at, relAfter, requestID, isCutoff and "severe" or nil, isCutoff)
+        local depBridge = PNC and PNC.ActorDepartureBridge or nil
+        local rec = H.Registry and type(H.Registry.Get) == "function" and H.Registry.Get(npcID) or nil
+        if depBridge and type(depBridge.TryStormOutVisitor) == "function" and rec then
+            depBridge.TryStormOutVisitor(rec, player, {
+                approval = relAfter and relAfter.approval or 0,
+                fedUp = isCutoff == true,
+                hostileCutoff = isCutoff == true,
+                speechAct = speechAct,
+                occurredAt = at,
+                actorKey = actorKey,
+            })
+        end
     end
     if okMut == true and relAfter and type(sendRelationship) == "function" then
         sendRelationship(player, npcID, requestID, eventID, eventType, {
@@ -194,7 +206,18 @@ function H.ApplySocialEvent(context)
     local visibleChange = hasVisibleRelationshipChange(delta)
     local accepted = (tonumber(processed.relationshipsChanged) or 0) > 0
     if accepted then
-        syncCoreSocialTurn(npcID, actorKey, speechAct, at, detail and detail.relationshipAfter or nil, requestID, context.insultSeverity, false)
+        local relAfterObj = detail and detail.relationshipAfter or nil
+        syncCoreSocialTurn(npcID, actorKey, speechAct, at, relAfterObj, requestID, context.insultSeverity, false)
+        local depBridge = PNC and PNC.ActorDepartureBridge or nil
+        local rec = H.Registry and type(H.Registry.Get) == "function" and H.Registry.Get(npcID) or nil
+        if depBridge and type(depBridge.TryStormOutVisitor) == "function" and rec then
+            depBridge.TryStormOutVisitor(rec, player, {
+                approval = relAfterObj and relAfterObj.approval or 0,
+                speechAct = speechAct,
+                occurredAt = at,
+                actorKey = actorKey,
+            })
+        end
     end
     return {
         accepted = accepted,

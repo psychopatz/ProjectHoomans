@@ -167,15 +167,33 @@ end
 function Service.ExpireVisits(at, budget)
     local count = 0
     budget = math.max(1, math.floor(tonumber(budget) or 12))
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    local bridge = PNC and PNC.ActorDepartureBridge or nil
     for factionID, faction in pairs(
         Factions and Factions.Registry and Factions.Registry.byID or {}
     ) do
         if count >= budget then break end
         if faction.status == "active" and faction.mobile
             and faction.mobile.visit
-            and not Service.IsVisitActive(faction.mobile.visit, at)
         then
-            if Service.ExpireFaction(factionID, at) then count = count + 1 end
+            local isDT = type(faction.tags) == "table" and faction.tags.dynamicTrading == true
+            local leaderID = nil
+            if not isDT and type(faction.mobile.visit.pendingMemberIDs) == "table" then
+                for mid, present in pairs(faction.mobile.visit.pendingMemberIDs) do
+                    if present == true then leaderID = mid; break end
+                end
+            end
+            if not isDT and leaderID and dep and type(dep.TickActor) == "function" then
+                dep.TickActor(leaderID, { factionID = factionID }, worldAge(at))
+            end
+            local convoHeld = (not isDT) and leaderID and bridge
+                and type(bridge.IsConversationHeld) == "function"
+                and bridge.IsConversationHeld(leaderID) == true
+            if (not convoHeld) and faction.mobile.visit
+                and not Service.IsVisitActive(faction.mobile.visit, at)
+            then
+                if Service.ExpireFaction(factionID, at) then count = count + 1 end
+            end
         end
     end
     return count

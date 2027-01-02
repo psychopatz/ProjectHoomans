@@ -118,9 +118,11 @@ function Service.Begin(record, site, options)
     copiedSite, reason = copySite(site)
     if not copiedSite then return false, reason end
     at = worldHours(options.at)
+    local defaultHours = type(Service.GetDefaultDurationHours) == "function"
+        and Service.GetDefaultDurationHours() or Service.DEFAULT_DURATION_HOURS
     duration = math.max(0.05, math.min(
         Service.MAX_DURATION_HOURS,
-        number(options.durationHours, Service.DEFAULT_DURATION_HOURS)
+        number(options.durationHours, defaultHours)
     ))
     previousOrder = primitiveCopy(record.orderSpec)
     lease = {

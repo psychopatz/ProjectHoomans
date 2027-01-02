@@ -163,6 +163,13 @@ function Service.IsAdmissionEligible(factionOrID, target, at)
     if isHostileToSettlement(faction, destination, worldAge(at)) then
         return false, "hostile_settlement_relationship"
     end
+    local dep = PsychopatzCore and PsychopatzCore.ActorDeparture or nil
+    local siteKey = tostring(target.communityID or target.siteID or "")
+    if dep and type(dep.IsReentryBlocked) == "function" and siteKey ~= ""
+        and dep.IsReentryBlocked(faction.id, siteKey, worldAge(at)) == true
+    then
+        return false, "settlement_reentry_blocked"
+    end
     return true, "eligible", community, destination
 end
 
